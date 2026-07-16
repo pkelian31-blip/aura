@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURA — Fashion Boutique</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Montserrat:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+/* ═══════════════════════════════════════════════
+   ROOT & RESET
+   ═══════════════════════════════════════════════ */
+:root{--black:#0a0a0a;--white:#f5f2ed;--cream:#ede9e0;--gold:#c9a84c;--gold-light:#e8d08a;--dark:#141414;--dark-gray:#1a1a1a;--mid-gray:#3a3a3a;--text:#888;--card:rgba(255,255,255,0.02);--border:rgba(201,168,76,0.12);--border-hover:rgba(201,168,76,0.35);--danger:#e74c3c;}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--black);color:var(--white);font-family:'Montserrat',sans-serif;font-weight:300;overflow-x:hidden;line-height:1.6;}
+img{max-width:100%;display:block;}
+a{text-decoration:none;color:inherit;}
+button{cursor:pointer;font-family:inherit;}
+
+/* ═══════════════════════════════════════════════
+   CURSOR
+   ═══════════════════════════════════════════════ */
+.cursor{width:8px;height:8px;background:var(--gold);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:99999;mix-blend-mode:difference;transition:transform .15s;will-change:transform;}
+.cursor-ring{width:40px;height:40px;border:1px solid rgba(201,168,76,.4);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:99998;transition:width .3s,height .3s,border-color .3s;will-change:transform;}
+.cursor-ring.hover{width:64px;height:64px;border-color:var(--gold);}
+
+/* ═══════════════════════════════════════════════
+   PRELOADER
+   ═══════════════════════════════════════════════ */
+.preloader{position:fixed;inset:0;background:var(--black);z-index:100000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;transition:opacity .8s,visibility .8s;}
+.preloader.hide{opacity:0;visibility:hidden;pointer-events:none;}
+.preloader-logo{font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:900;letter-spacing:.5em;animation:pulse 1.5s ease-in-out infinite;}
+.preloader-logo span{color:var(--gold);}
+.preloader-bar{width:120px;height:1px;background:rgba(201,168,76,.15);position:relative;overflow:hidden;}
+.preloader-bar::after{content:'';position:absolute;left:-40px;width:40px;height:100%;background:var(--gold);animation:slide 1s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes slide{0%{left:-40px}100%{left:120px}}
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════════════ */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:1.8rem 4rem;display:flex;align-items:center;justify-content:space-between;transition:all .5s cubic-bezier(.4,0,.2,1);}
+nav.scrolled{padding:1rem 4rem;background:rgba(10,10,10,.96);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-bottom:1px solid var(--border);}
+.nav-logo{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;letter-spacing:.35em;color:var(--white);text-transform:uppercase;}
+.nav-logo span{color:var(--gold);}
+.nav-center{display:flex;gap:3rem;list-style:none;}
+.nav-center a{font-size:.68rem;letter-spacing:.25em;text-transform:uppercase;color:var(--white);opacity:.55;transition:all .3s;position:relative;padding:.3rem 0;}
+.nav-center a::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:0;height:1px;background:var(--gold);transition:width .4s cubic-bezier(.4,0,.2,1);}
+.nav-center a:hover{opacity:1;color:var(--gold-light);}
+.nav-center a:hover::after{width:100%;}
+.nav-right{display:flex;align-items:center;gap:1.5rem;}
+.lang-switch{display:flex;border:1px solid var(--border);overflow:hidden;}
+.lang-btn{font-size:.6rem;letter-spacing:.15em;padding:.45rem .8rem;background:transparent;color:var(--text);border:none;transition:all .3s;}
+.lang-btn.active{background:var(--gold);color:var(--black);}
+.nav-cta{font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);border:1px solid var(--border);padding:.6rem 1.5rem;transition:all .3s;}
+.nav-cta:hover{background:var(--gold);color:var(--black);}
+
+/* ═══════════════════════════════════════════════
+   HERO
+   ═══════════════════════════════════════════════ */
+#hero{height:100vh;min-height:700px;position:relative;overflow:hidden;display:flex;align-items:flex-end;}
+.hero-bg{position:absolute;inset:0;overflow:hidden;}
+.hero-bg img{width:100%;height:100%;object-fit:cover;transform:scale(1.15);transition:transform 10s cubic-bezier(.25,.46,.45,.94);}
+.hero-bg.loaded img{transform:scale(1);}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.25) 0%,rgba(10,10,10,.05) 25%,rgba(10,10,10,.55) 65%,rgba(10,10,10,.97) 100%),linear-gradient(90deg,rgba(10,10,10,.6) 0%,transparent 60%);}
+.hero-content{position:relative;z-index:5;padding:0 4rem 7rem;max-width:820px;}
+.hero-badge{display:inline-flex;align-items:center;gap:.8rem;font-size:.58rem;letter-spacing:.55em;text-transform:uppercase;color:var(--gold);margin-bottom:2rem;opacity:0;transform:translateY(20px);animation:fadeUp .8s 1.5s forwards;}
+.hero-badge::before{content:'';width:40px;height:1px;background:var(--gold);}
+.hero-title{font-family:'Playfair Display',serif;font-size:clamp(3.5rem,9vw,8.5rem);font-weight:900;line-height:.85;letter-spacing:-.04em;margin-bottom:2rem;opacity:0;transform:translateY(40px);animation:fadeUp 1s 1.7s forwards;}
+.hero-title em{font-style:italic;background:linear-gradient(135deg,var(--gold) 0%,var(--gold-light) 50%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;background-size:200% auto;animation:shimmer 3s linear infinite;}
+@keyframes shimmer{0%{background-position:0% center}100%{background-position:200% center}}
+.hero-desc{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-style:italic;color:rgba(245,242,237,.55);max-width:500px;line-height:1.9;margin-bottom:3rem;opacity:0;transform:translateY(30px);animation:fadeUp .8s 2s forwards;}
+.hero-actions{display:flex;gap:1.2rem;align-items:center;opacity:0;transform:translateY(30px);animation:fadeUp .8s 2.2s forwards;}
+.btn-primary{display:inline-flex;align-items:center;gap:.8rem;background:var(--gold);color:var(--black);font-size:.68rem;letter-spacing:.25em;text-transform:uppercase;padding:1.1rem 2.8rem;font-weight:500;transition:all .4s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden;}
+.btn-primary::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--gold-light),var(--white));transform:translateX(-101%);transition:transform .5s cubic-bezier(.4,0,.2,1);}
+.btn-primary:hover::before{transform:translateX(0);}
+.btn-primary span{position:relative;z-index:1;}
+.btn-ghost{display:inline-flex;align-items:center;gap:.8rem;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white);opacity:.6;transition:all .3s;}
+.btn-ghost:hover{opacity:1;color:var(--gold);}
+.btn-ghost .arrow{transition:transform .3s;}
+.btn-ghost:hover .arrow{transform:translateX(5px);}
+.hero-scroll{position:absolute;bottom:3rem;left:50%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:.8rem;opacity:0;animation:fadeUp .8s 2.5s forwards;}
+.hero-scroll span{font-size:.52rem;letter-spacing:.45em;text-transform:uppercase;color:rgba(245,242,237,.25);}
+.hero-scroll-line{width:1px;height:60px;background:linear-gradient(to bottom,var(--gold),transparent);animation:scrollPulse 2.5s ease-in-out infinite;}
+@keyframes scrollPulse{0%,100%{opacity:1;transform:scaleY(1)}50%{opacity:.2;transform:scaleY(.5)}}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+
+/* ═══════════════════════════════════════════════
+   MARQUEE
+   ═══════════════════════════════════════════════ */
+.marquee{border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:1.2rem 0;overflow:hidden;background:rgba(201,168,76,.015);}
+.marquee-track{display:flex;gap:4rem;animation:marquee 30s linear infinite;white-space:nowrap;}
+.marquee-track span{font-size:.58rem;letter-spacing:.45em;text-transform:uppercase;color:var(--gold);opacity:.6;flex-shrink:0;}
+.marquee-track .dot{opacity:.25;}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ═══════════════════════════════════════════════
+   SECTION COMMON
+   ═══════════════════════════════════════════════ */
+.section{padding:8rem 4rem;}
+.section-label{font-size:.58rem;letter-spacing:.5em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;display:flex;align-items:center;gap:1rem;}
+.section-label::before{content:'';width:30px;height:1px;background:var(--gold);}
+.section-heading{font-family:'Playfair Display',serif;font-size:clamp(2rem,4vw,3.2rem);font-weight:400;line-height:1.15;}
+.section-heading em{font-style:italic;color:var(--gold);}
+
+/* ═══════════════════════════════════════════════
+   BRAND STORY
+   ═══════════════════════════════════════════════ */
+.brand-section{display:grid;grid-template-columns:1fr 1fr;min-height:85vh;}
+.brand-image{position:relative;overflow:hidden;}
+.brand-image img{width:100%;height:100%;object-fit:cover;transition:transform 1s cubic-bezier(.4,0,.2,1);}
+.brand-image:hover img{transform:scale(1.04);}
+.brand-image-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,10,10,.25) 0%,transparent 100%);}
+.brand-content{display:flex;flex-direction:column;justify-content:center;padding:5rem 4rem;position:relative;}
+.brand-content::before{content:'\201C';font-family:'Playfair Display',serif;font-size:18rem;font-weight:900;color:rgba(201,168,76,.03);position:absolute;top:-3rem;right:1rem;line-height:1;pointer-events:none;}
+.brand-content h2{font-family:'Playfair Display',serif;font-size:clamp(2rem,3.5vw,3rem);font-weight:400;line-height:1.2;margin-bottom:2rem;}
+.brand-content h2 em{color:var(--gold);font-style:italic;}
+.gold-line{width:60px;height:1px;background:var(--gold);margin-bottom:2rem;}
+.brand-content p{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:rgba(245,242,237,.55);line-height:2;margin-bottom:1.5rem;}
+.brand-stats{display:flex;gap:3rem;margin-top:2rem;padding-top:2rem;border-top:1px solid var(--border);}
+.brand-stat .num{font-family:'Playfair Display',serif;font-size:2.5rem;font-weight:700;color:var(--gold);line-height:1;}
+.brand-stat .label{font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text);margin-top:.4rem;}
+
+/* ═══════════════════════════════════════════════
+   SHOP
+   ═══════════════════════════════════════════════ */
+.shop-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:3.5rem;}
+.products-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;}
+.product-card{position:relative;background:var(--card);border:1px solid var(--border);overflow:hidden;transition:all .6s cubic-bezier(.4,0,.2,1);}
+.product-card:hover{border-color:var(--border-hover);transform:translateY(-10px);box-shadow:0 30px 80px rgba(0,0,0,.35);}
+.product-img-wrap{position:relative;overflow:hidden;aspect-ratio:3/4;background:#0e0e0e;}
+.product-img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.4,0,.2,1);}
+.product-card:hover .product-img-wrap img{transform:scale(1.1);}
+.product-overlay{position:absolute;inset:0;background:rgba(10,10,10,.55);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .5s;}
+.product-card:hover .product-overlay{opacity:1;}
+.product-overlay-btn{background:var(--gold);color:var(--black);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;padding:.9rem 2.2rem;font-weight:500;border:none;transform:translateY(15px);transition:transform .5s cubic-bezier(.4,0,.2,1);}
+.product-card:hover .product-overlay-btn{transform:translateY(0);}
+.product-info{padding:1.5rem;}
+.product-name{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:400;margin-bottom:.4rem;transition:color .3s;}
+.product-card:hover .product-name{color:var(--gold);}
+.product-desc{font-size:.72rem;color:var(--text);letter-spacing:.03em;margin-bottom:1rem;}
+.product-bottom{display:flex;align-items:center;justify-content:space-between;}
+.product-price{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--gold);font-weight:600;}
+.product-wishlist{width:32px;height:32px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--text);transition:all .3s;background:none;}
+.product-wishlist:hover{border-color:var(--gold);color:var(--gold);}
+
+/* ═══════════════════════════════════════════════
+   GALLERY
+   ═══════════════════════════════════════════════ */
+.gallery-section{overflow:hidden;}
+.gallery-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:3rem;}
+.gallery-track-wrap{overflow:hidden;mask-image:linear-gradient(to right,transparent 0%,black 5%,black 95%,transparent 100%);-webkit-mask-image:linear-gradient(to right,transparent 0%,black 5%,black 95%,transparent 100%);}
+.gallery-track{display:flex;gap:1.5rem;animation:galleryScroll 45s linear infinite;width:max-content;}
+.gallery-track:hover{animation-play-state:paused;}
+@keyframes galleryScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.gallery-item{width:300px;height:420px;flex-shrink:0;position:relative;overflow:hidden;cursor:pointer;}
+.gallery-item img{width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.4,0,.2,1),filter .5s;filter:saturate(.75);}
+.gallery-item:hover img{transform:scale(1.07);filter:saturate(1);}
+.gallery-item-info{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,10,.85) 0%,transparent 50%);display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem;opacity:0;transition:opacity .5s;}
+.gallery-item:hover .gallery-item-info{opacity:1;}
+.gallery-item-info h4{font-family:'Playfair Display',serif;font-size:1rem;font-weight:400;margin-bottom:.3rem;transform:translateY(10px);transition:transform .5s;}
+.gallery-item:hover .gallery-item-info h4{transform:translateY(0);}
+.gallery-item-info span{font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);transform:translateY(10px);transition:transform .5s .05s;}
+.gallery-item:hover .gallery-item-info span{transform:translateY(0);}
+
+/* ═══════════════════════════════════════════════
+   FEATURES
+   ═══════════════════════════════════════════════ */
+.features{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.feature{padding:3rem 2rem;text-align:center;border-right:1px solid var(--border);transition:background .4s;}
+.feature:last-child{border-right:none;}
+.feature:hover{background:rgba(201,168,76,.025);}
+.feature-icon{font-size:1.5rem;margin-bottom:1rem;display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border:1px solid var(--border);border-radius:50%;color:var(--gold);transition:all .3s;}
+.feature:hover .feature-icon{border-color:var(--gold);background:rgba(201,168,76,.05);}
+.feature h4{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:.5rem;color:var(--white);}
+.feature p{font-size:.75rem;color:var(--text);line-height:1.6;}
+
+/* ═══════════════════════════════════════════════
+   BOUTIQUE
+   ═══════════════════════════════════════════════ */
+.boutique-section{position:relative;min-height:85vh;display:flex;align-items:center;overflow:hidden;}
+.boutique-bg{position:absolute;inset:0;}
+.boutique-bg img{width:100%;height:100%;object-fit:cover;filter:saturate(.35);}
+.boutique-bg-overlay{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,10,.96) 0%,rgba(10,10,10,.7) 50%,rgba(10,10,10,.25) 100%);}
+.boutique-content{position:relative;z-index:5;padding:5rem 4rem;max-width:600px;}
+.boutique-content h2{font-family:'Playfair Display',serif;font-size:clamp(2.2rem,4vw,3.5rem);font-weight:400;line-height:1.15;margin-bottom:1.5rem;}
+.boutique-content h2 em{font-style:italic;color:var(--gold);}
+.boutique-content p{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:rgba(245,242,237,.6);line-height:1.9;margin-bottom:2.5rem;}
+.boutique-features{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2.5rem;}
+.boutique-feat{display:flex;align-items:flex-start;gap:.8rem;}
+.boutique-feat-icon{color:var(--gold);font-size:1rem;margin-top:.1rem;}
+.boutique-feat h5{font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;margin-bottom:.2rem;}
+.boutique-feat p{font-size:.75rem;color:var(--text);}
+
+/* ═══════════════════════════════════════════════
+   TESTIMONIALS
+   ═══════════════════════════════════════════════ */
+.testimonials-section{background:var(--dark-gray);position:relative;overflow:hidden;}
+.testimonials-section::before{content:'\201C';font-family:'Playfair Display',serif;font-size:28rem;font-weight:900;color:rgba(201,168,76,.025);position:absolute;top:-6rem;left:2rem;line-height:1;}
+.testimonials-header{text-align:center;margin-bottom:4rem;}
+.testimonials-header .section-label{justify-content:center;}
+.testimonials-header .section-label::before{display:none;}
+.testimonials-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+.testimonial-card{border:1px solid var(--border);padding:2rem;background:var(--card);transition:all .4s;}
+.testimonial-card:hover{border-color:var(--border-hover);background:rgba(255,255,255,.03);transform:translateY(-4px);}
+.testimonial-stars{color:var(--gold);font-size:.7rem;letter-spacing:3px;margin-bottom:1rem;}
+.testimonial-text{font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-style:italic;color:rgba(245,242,237,.7);line-height:1.9;margin-bottom:1.5rem;}
+.testimonial-author{display:flex;align-items:center;gap:.8rem;}
+.testimonial-avatar{width:40px;height:40px;border-radius:50%;background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:500;color:var(--gold);}
+.testimonial-name{font-size:.8rem;font-weight:500;}
+.testimonial-date{font-size:.65rem;color:var(--text);}
+
+/* ═══════════════════════════════════════════════
+   REVIEW FORM
+   ═══════════════════════════════════════════════ */
+.review-form-section{border-top:1px solid var(--border);}
+.review-form-wrap{max-width:650px;margin:0 auto;}
+.review-form-wrap h3{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:400;margin-bottom:2rem;text-align:center;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.form-group{margin-bottom:1.2rem;}
+.form-group label{display:block;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text);margin-bottom:.5rem;}
+.form-group input,.form-group textarea{width:100%;background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--white);padding:.85rem 1.1rem;font-family:'Montserrat',sans-serif;font-size:.85rem;outline:none;transition:border-color .3s;}
+.form-group input:focus,.form-group textarea:focus{border-color:var(--gold);}
+.form-group textarea{resize:vertical;min-height:110px;}
+.star-rating{display:flex;gap:.4rem;}
+.star-btn{font-size:1.3rem;background:none;border:none;color:rgba(201,168,76,.2);cursor:pointer;transition:color .2s,transform .2s;}
+.star-btn.active{color:var(--gold);}
+.star-btn:hover{transform:scale(1.2);}
+.submit-btn{background:var(--gold);color:var(--black);border:none;font-size:.68rem;letter-spacing:.25em;text-transform:uppercase;padding:1rem 3rem;font-weight:500;transition:all .3s;}
+.submit-btn:hover{background:var(--gold-light);}
+
+/* ═══════════════════════════════════════════════
+   NEWSLETTER
+   ═══════════════════════════════════════════════ */
+.newsletter{text-align:center;padding:6rem 4rem;border-top:1px solid var(--border);position:relative;}
+.newsletter::before{content:'✦';font-size:10rem;color:rgba(201,168,76,.025);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;}
+.newsletter h3{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:400;margin-bottom:.8rem;}
+.newsletter p{font-size:.8rem;color:var(--text);margin-bottom:2rem;}
+.newsletter-form{display:flex;gap:0;max-width:450px;margin:0 auto;}
+.newsletter-form input{flex:1;background:rgba(255,255,255,.03);border:1px solid var(--border);border-right:none;color:var(--white);padding:.9rem 1.2rem;font-family:'Montserrat',sans-serif;font-size:.8rem;outline:none;}
+.newsletter-form input:focus{border-color:var(--gold);}
+.newsletter-form button{background:var(--gold);color:var(--black);border:none;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;padding:0 1.8rem;font-weight:500;cursor:pointer;transition:background .3s;}
+.newsletter-form button:hover{background:var(--gold-light);}
+
+/* ═══════════════════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════════════════ */
+footer{border-top:1px solid var(--border);padding:5rem 4rem 0;}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;padding-bottom:4rem;}
+.footer-brand .footer-logo{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;letter-spacing:.3em;margin-bottom:1.2rem;display:block;}
+.footer-brand .footer-logo span{color:var(--gold);}
+.footer-brand p{font-size:.78rem;color:var(--text);line-height:1.8;max-width:280px;margin-bottom:1.5rem;}
+.footer-social{display:flex;gap:.8rem;}
+.footer-social a{width:36px;height:36px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--text);transition:all .3s;}
+.footer-social a:hover{border-color:var(--gold);color:var(--gold);}
+.footer-col h5{font-size:.6rem;letter-spacing:.25em;text-transform:uppercase;color:var(--gold);margin-bottom:1.5rem;}
+.footer-col ul{list-style:none;}
+.footer-col li{margin-bottom:.7rem;}
+.footer-col a{font-size:.78rem;color:var(--text);transition:color .3s;}
+.footer-col a:hover{color:var(--white);}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.05);padding:1.5rem 0;display:flex;justify-content:space-between;align-items:center;}
+.footer-bottom p{font-size:.68rem;color:var(--text);}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════════════ */
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--gold);color:var(--black);padding:.8rem 2rem;font-size:.72rem;letter-spacing:.1em;font-weight:500;z-index:999;pointer-events:none;opacity:0;transition:all .4s;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ═══════════════════════════════════════════════
+   SCROLL REVEAL
+   ═══════════════════════════════════════════════ */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .8s cubic-bezier(.4,0,.2,1),transform .8s cubic-bezier(.4,0,.2,1);}
+.reveal.visible{opacity:1;transform:translateY(0);}
+.reveal-delay-1{transition-delay:.1s;}
+.reveal-delay-2{transition-delay:.2s;}
+.reveal-delay-3{transition-delay:.3s;}
+
+/* ═══════════════════════════════════════════════
+   ADMIN OVERLAY
+   ═══════════════════════════════════════════════ */
+.admin-overlay{position:fixed;inset:0;z-index:5000;background:var(--black);display:none;overflow-y:auto;}
+.admin-overlay.show{display:block;}
+.admin-close{position:fixed;top:1.2rem;right:2rem;z-index:5001;background:none;border:1px solid var(--border);color:var(--gold);font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;padding:.5rem 1.2rem;transition:all .3s;}
+.admin-close:hover{background:var(--gold);color:var(--black);}
+.admin-layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+.admin-sidebar{background:var(--dark);border-right:1px solid var(--border);padding:1.5rem 0;}
+.admin-sidebar-nav a{display:flex;align-items:center;gap:.8rem;padding:.85rem 1.5rem;color:var(--text);font-size:.78rem;letter-spacing:.08em;transition:all .3s;border-left:3px solid transparent;}
+.admin-sidebar-nav a:hover,.admin-sidebar-nav a.active{color:var(--gold);background:rgba(201,168,76,.04);border-left-color:var(--gold);}
+.admin-sidebar-nav a .icon{font-size:1rem;width:20px;text-align:center;}
+.admin-main{padding:2rem;}
+.admin-section{display:none;} .admin-section.active{display:block;}
+.admin-section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;}
+.admin-section-header h2{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:400;}
+.admin-btn{font-family:'Montserrat',sans-serif;font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;padding:.7rem 1.5rem;border:none;cursor:pointer;transition:all .3s;font-weight:500;}
+.admin-btn-gold{background:var(--gold);color:var(--black);} .admin-btn-gold:hover{background:var(--gold-light);}
+.admin-btn-outline{background:transparent;border:1px solid var(--border);color:var(--gold);} .admin-btn-outline:hover{background:var(--gold);color:var(--black);}
+.admin-btn-danger{background:var(--danger);color:#fff;} .admin-btn-danger:hover{background:#c0392b;}
+.admin-btn-sm{padding:.4rem .9rem;font-size:.62rem;}
+.admin-products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1.5rem;}
+.admin-card{background:var(--dark-gray);border:1px solid var(--border);overflow:hidden;}
+.admin-card:hover{border-color:rgba(201,168,76,.4);}
+.admin-card-img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#0e0e0e;}
+.admin-card-body{padding:1rem;}
+.admin-card-body h3{font-family:'Playfair Display',serif;font-size:.9rem;font-weight:400;margin-bottom:.3rem;}
+.admin-card-body .price{color:var(--gold);font-weight:500;font-size:.85rem;}
+.admin-card-body .tag{display:inline-block;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;background:rgba(201,168,76,.08);color:var(--gold);padding:.2rem .6rem;margin-top:.4rem;}
+.admin-card-actions{display:flex;gap:.5rem;padding:.7rem 1rem;border-top:1px solid rgba(255,255,255,.04);}
+.admin-form-card{background:var(--dark-gray);border:1px solid var(--border);padding:2rem;max-width:680px;}
+.admin-form-group{margin-bottom:1.2rem;}
+.admin-form-group label{display:block;font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--text);margin-bottom:.4rem;}
+.admin-form-group input,.admin-form-group select,.admin-form-group textarea{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.15);color:var(--white);padding:.75rem 1rem;font-family:'Montserrat',sans-serif;font-size:.85rem;outline:none;transition:border-color .3s;}
+.admin-form-group input:focus,.admin-form-group select:focus,.admin-form-group textarea:focus{border-color:rgba(201,168,76,.5);}
+.admin-form-group select{cursor:pointer;} .admin-form-group select option{background:var(--dark);}
+.admin-form-group textarea{resize:vertical;min-height:80px;}
+.admin-upload{border:2px dashed var(--border);padding:2rem;text-align:center;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.admin-upload:hover{border-color:var(--gold);background:rgba(201,168,76,.02);}
+.admin-upload .icon{font-size:1.8rem;margin-bottom:.6rem;color:var(--gold);}
+.admin-upload p{font-size:.78rem;color:var(--text);}
+.admin-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.admin-preview{width:100%;max-height:280px;object-fit:contain;margin-top:1rem;display:none;}
+.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;}
+.admin-stat{background:var(--dark-gray);border:1px solid var(--border);padding:1.5rem;text-align:center;}
+.admin-stat .num{font-family:'Playfair Display',serif;font-size:2rem;color:var(--gold);font-weight:700;}
+.admin-stat .label{font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;color:var(--text);margin-top:.3rem;}
+.admin-media-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+.admin-media-box{background:var(--dark-gray);border:1px solid var(--border);padding:1.5rem;}
+.admin-media-box h3{font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;}
+.admin-media-box img{width:100%;max-height:180px;object-fit:contain;background:#0e0e0e;margin-bottom:1rem;}
+.admin-login{position:fixed;inset:0;background:var(--black);z-index:6000;display:flex;align-items:center;justify-content:center;}
+.admin-login.hidden{display:none;}
+.admin-login-box{background:var(--dark);border:1px solid var(--border);padding:2.5rem;width:360px;text-align:center;}
+.admin-login-box h2{font-family:'Playfair Display',serif;font-size:1.5rem;margin-bottom:.5rem;}
+.admin-login-box h2 span{color:var(--gold);}
+.admin-login-box p{font-size:.75rem;color:var(--text);margin-bottom:1.5rem;}
+.admin-login-box input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--white);padding:.8rem 1rem;font-family:'Montserrat',sans-serif;font-size:.85rem;outline:none;margin-bottom:1rem;text-align:center;letter-spacing:.3em;}
+.admin-login-box input:focus{border-color:var(--gold);}
+.admin-login-error{color:var(--danger);font-size:.7rem;margin-bottom:1rem;display:none;}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════ */
+@media(max-width:1024px){
+  nav{padding:1.2rem 2rem;}
+  .section{padding:5rem 2rem;}
+  .brand-section{grid-template-columns:1fr;}
+  .brand-image{height:50vh;}
+  .products-grid{grid-template-columns:repeat(2,1fr);}
+  .testimonials-grid{grid-template-columns:1fr;}
+  .features{grid-template-columns:repeat(2,1fr);}
+  .footer-grid{grid-template-columns:1fr 1fr;}
+  .admin-layout{grid-template-columns:1fr;}
+  .admin-sidebar{display:none;}
+}
+@media(max-width:768px){
+  .nav-center{display:none;}
+  .hero-title{font-size:3rem;}
+  .products-grid{grid-template-columns:1fr;}
+  .boutique-features{grid-template-columns:1fr;}
+  .features{grid-template-columns:1fr;}
+  .feature{border-right:none;border-bottom:1px solid var(--border);}
+  .footer-grid{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .admin-stats{grid-template-columns:repeat(2,1fr);}
+  .admin-media-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- PRELOADER -->
+<div class="preloader" id="preloader">
+  <div class="preloader-logo">A<span>U</span>RA</div>
+  <div class="preloader-bar"></div>
+</div>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav id="mainNav">
+  <a href="#" class="nav-logo" onclick="closeAdmin();return false;">A<span>U</span>RA</a>
+  <ul class="nav-center">
+    <li><a href="#shop" data-i18n="nav.shop">Shop</a></li>
+    <li><a href="#brand" data-i18n="nav.story">Our Story</a></li>
+    <li><a href="#gallery" data-i18n="nav.lookbook">Lookbook</a></li>
+    <li><a href="#boutique" data-i18n="nav.boutique">Boutique</a></li>
+    <li><a href="#testimonials" data-i18n="nav.reviews">Reviews</a></li>
+    <li><a href="#" onclick="openAdmin();return false;" data-i18n="nav.admin">Admin</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="lang-switch">
+      <button class="lang-btn active" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="fr">FR</button>
+    </div>
+    <a href="#shop" class="nav-cta" data-i18n="nav.shopnow">Shop Now</a>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════
+     MAIN WEBSITE
+     ═══════════════════════════════════════════════ -->
+<div id="mainSite">
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg">
+    <img id="heroImg" src="img-he-is-risen.jpeg" alt="AURA">
+    <div class="hero-overlay"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-badge" data-i18n="hero.badge">New Collection 2025</div>
+    <h1 class="hero-title" data-i18n-html="hero.title">Wear Your<br><em>Aura</em></h1>
+    <p class="hero-desc" data-i18n="hero.desc">Where elegance meets identity. Fashion crafted for those who radiate presence without trying.</p>
+    <div class="hero-actions">
+      <a href="#shop" class="btn-primary"><span data-i18n="hero.explore">✦ Explore Collection</span></a>
+      <a href="#brand" class="btn-ghost"><span data-i18n="hero.story">Our Story</span> <span class="arrow">→</span></a>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span data-i18n="hero.scroll">Scroll</span>
+    <div class="hero-scroll-line"></div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee">
+  <div class="marquee-track">
+    <span data-i18n="marquee.1">New Arrivals</span><span class="dot">✦</span>
+    <span data-i18n="marquee.2">Exclusive Pieces</span><span class="dot">✦</span>
+    <span data-i18n="marquee.3">Premium Fabrics</span><span class="dot">✦</span>
+    <span data-i18n="marquee.4">AURA Collection 2025</span><span class="dot">✦</span>
+    <span data-i18n="marquee.5">Tailored Elegance</span><span class="dot">✦</span>
+    <span data-i18n="marquee.6">Limited Edition</span><span class="dot">✦</span>
+    <span data-i18n="marquee.1">New Arrivals</span><span class="dot">✦</span>
+    <span data-i18n="marquee.2">Exclusive Pieces</span><span class="dot">✦</span>
+    <span data-i18n="marquee.3">Premium Fabrics</span><span class="dot">✦</span>
+    <span data-i18n="marquee.4">AURA Collection 2025</span><span class="dot">✦</span>
+    <span data-i18n="marquee.5">Tailored Elegance</span><span class="dot">✦</span>
+    <span data-i18n="marquee.6">Limited Edition</span><span class="dot">✦</span>
+  </div>
+</div>
+
+<!-- BRAND -->
+<section class="brand-section" id="brand">
+  <div class="brand-image reveal">
+    <img id="logoImg" src="img-logo.jpeg" alt="AURA Brand">
+    <div class="brand-image-overlay"></div>
+  </div>
+  <div class="brand-content">
+    <div class="section-label reveal" data-i18n="brand.label">The Brand</div>
+    <h2 class="section-heading reveal reveal-delay-1" data-i18n-html="brand.title">Fashion Is Your<br><em>Silent Language</em></h2>
+    <div class="gold-line reveal reveal-delay-2"></div>
+    <p class="reveal reveal-delay-2" data-i18n="brand.p1">AURA is more than a boutique — it is a statement. Each piece is chosen with intention, each fabric tells a story, and every silhouette is a reflection of the soul wearing it.</p>
+    <p class="reveal reveal-delay-3" data-i18n="brand.p2">We believe fashion is not about following trends — it is about defining who you are. Every thread, every cut, every detail is designed to amplify your inner light.</p>
+    <div class="brand-stats reveal reveal-delay-3">
+      <div class="brand-stat"><div class="num">6+</div><div class="label" data-i18n="brand.designs">Unique Designs</div></div>
+      <div class="brand-stat"><div class="num">3</div><div class="label" data-i18n="brand.collections">Collections</div></div>
+      <div class="brand-stat"><div class="num">100%</div><div class="label" data-i18n="brand.quality">Quality</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SHOP -->
+<section class="section" id="shop">
+  <div class="shop-header">
+    <div>
+      <div class="section-label reveal" data-i18n="shop.label">Our Products</div>
+      <h2 class="section-heading reveal reveal-delay-1" data-i18n="shop.title">The Collection</h2>
+    </div>
+  </div>
+  <div class="products-grid" id="productsGrid"></div>
+</section>
+
+<!-- GALLERY -->
+<section class="section gallery-section" id="gallery">
+  <div class="gallery-header">
+    <div>
+      <div class="section-label reveal" data-i18n="gallery.label">Lookbook</div>
+      <h2 class="section-heading reveal reveal-delay-1" data-i18n="gallery.title">Moving Collection</h2>
+    </div>
+  </div>
+  <div class="gallery-track-wrap">
+    <div class="gallery-track" id="galleryTrack"></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<div class="features">
+  <div class="feature reveal"><div class="feature-icon">✦</div><h4 data-i18n="feat.quality">Premium Quality</h4><p data-i18n="feat.qualityDesc">Every piece crafted with the finest materials</p></div>
+  <div class="feature reveal reveal-delay-1"><div class="feature-icon">✦</div><h4 data-i18n="feat.unique">Unique Designs</h4><p data-i18n="feat.uniqueDesc">Stand out with exclusive styles</p></div>
+  <div class="feature reveal reveal-delay-2"><div class="feature-icon">✦</div><h4 data-i18n="feat.delivery">Fast Delivery</h4><p data-i18n="feat.deliveryDesc">Quick and secure shipping</p></div>
+  <div class="feature reveal reveal-delay-3"><div class="feature-icon">✦</div><h4 data-i18n="feat.returns">Easy Returns</h4><p data-i18n="feat.returnsDesc">Hassle-free returns within 7 days</p></div>
+</div>
+
+<!-- BOUTIQUE -->
+<section class="boutique-section" id="boutique">
+  <div class="boutique-bg">
+    <img id="boutiqueImg" src="img-aura-classic-2.jpeg" alt="Boutique">
+    <div class="boutique-bg-overlay"></div>
+  </div>
+  <div class="boutique-content">
+    <div class="section-label reveal" data-i18n="boutique.label">Our Space</div>
+    <h2 class="section-heading reveal reveal-delay-1" data-i18n-html="boutique.title">Visit the <em>AURA</em><br>Boutique</h2>
+    <p class="reveal reveal-delay-2" data-i18n="boutique.desc">Step inside a world where every corner breathes style. Our boutique is designed to be an experience — not just a store.</p>
+    <div class="boutique-features reveal reveal-delay-2">
+      <div class="boutique-feat"><span class="boutique-feat-icon">✦</span><div><h5 data-i18n="boutique.styling">Personal Styling</h5><p data-i18n="boutique.stylingDesc">Expert advice for your look</p></div></div>
+      <div class="boutique-feat"><span class="boutique-feat-icon">✦</span><div><h5 data-i18n="boutique.exclusive">Exclusive Pieces</h5><p data-i18n="boutique.exclusiveDesc">In-store only items</p></div></div>
+      <div class="boutique-feat"><span class="boutique-feat-icon">✦</span><div><h5 data-i18n="boutique.luxury">Luxury Experience</h5><p data-i18n="boutique.luxuryDesc">Private shopping</p></div></div>
+      <div class="boutique-feat"><span class="boutique-feat-icon">✦</span><div><h5 data-i18n="boutique.custom">Custom Orders</h5><p data-i18n="boutique.customDesc">Tailored to you</p></div></div>
+    </div>
+    <a href="#shop" class="btn-primary reveal reveal-delay-3"><span data-i18n="boutique.cta">✦ Visit Us</span></a>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section testimonials-section" id="testimonials">
+  <div class="testimonials-header">
+    <div class="section-label reveal" data-i18n="testimonials.label">Testimonials</div>
+    <h2 class="section-heading reveal reveal-delay-1" data-i18n="testimonials.title">What People Say</h2>
+  </div>
+  <div class="testimonials-grid" id="commentsGrid"></div>
+</section>
+
+<!-- REVIEW FORM -->
+<section class="section review-form-section">
+  <div class="review-form-wrap">
+    <h3 class="reveal" data-i18n="reviewform.title">Share Your Experience</h3>
+    <div class="form-row reveal reveal-delay-1">
+      <div class="form-group"><label data-i18n="reviewform.name">Your Name</label><input type="text" id="commentName" data-i18n-placeholder="reviewform.namePh" placeholder="e.g. Sophie M."></div>
+      <div class="form-group"><label data-i18n="reviewform.email">Email</label><input type="email" id="commentEmail" data-i18n-placeholder="reviewform.emailPh" placeholder="your@email.com"></div>
+    </div>
+    <div class="form-group reveal reveal-delay-2"><label data-i18n="reviewform.review">Your Review</label><textarea id="commentText" data-i18n-placeholder="reviewform.reviewPh" placeholder="Tell us about your experience..."></textarea></div>
+    <div class="form-group reveal reveal-delay-2"><label data-i18n="reviewform.rating">Rating</label><div class="star-rating" id="starRating"><button class="star-btn" data-val="1">★</button><button class="star-btn" data-val="2">★</button><button class="star-btn" data-val="3">★</button><button class="star-btn" data-val="4">★</button><button class="star-btn" data-val="5">★</button></div></div>
+    <div class="reveal reveal-delay-3" style="text-align:center;"><button class="submit-btn" onclick="submitComment()" data-i18n="reviewform.submit">✦ Post Review</button></div>
+  </div>
+</section>
+
+<!-- NEWSLETTER -->
+<div class="newsletter">
+  <h3 class="reveal" data-i18n="newsletter.title">Stay in the Aura</h3>
+  <p class="reveal reveal-delay-1" data-i18n="newsletter.desc">Subscribe for exclusive drops and early access.</p>
+  <form class="newsletter-form reveal reveal-delay-2" onsubmit="event.preventDefault();showToast(currentLang==='fr'?'Merci ! ✦':'Thank you! ✦');">
+    <input type="email" data-i18n-placeholder="newsletter.ph" placeholder="Your email" required>
+    <button type="submit" data-i18n="newsletter.btn">Subscribe</button>
+  </form>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <span class="footer-logo">A<span>U</span>RA</span>
+      <p data-i18n="footer.brand">A fashion boutique redefining personal style.</p>
+      <div class="footer-social"><a href="#">✦</a><a href="#">✦</a><a href="#">✦</a></div>
+    </div>
+    <div class="footer-col">
+      <h5 data-i18n="footer.shopH">Shop</h5>
+      <ul>
+        <li><a href="#shop" data-i18n="footer.newArrivals">New Arrivals</a></li>
+        <li><a href="#shop" data-i18n="footer.collections">Collections</a></li>
+        <li><a href="#shop" data-i18n="footer.tshirts">T-Shirts</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h5 data-i18n="footer.aboutH">About</h5>
+      <ul>
+        <li><a href="#brand" data-i18n="footer.ourStory">Our Story</a></li>
+        <li><a href="#boutique" data-i18n="footer.boutique">Boutique</a></li>
+        <li><a href="#" data-i18n="footer.press">Press</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h5 data-i18n="footer.helpH">Help</h5>
+      <ul>
+        <li><a href="#" data-i18n="footer.sizing">Sizing Guide</a></li>
+        <li><a href="#" data-i18n="footer.returns">Returns</a></li>
+        <li><a href="tel:+237622082228">+237 622 082 228</a></li>
+        <li><a href="#" data-i18n="footer.contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 AURA Boutique. All rights reserved.</p>
+    <p data-i18n="footer.crafted">Crafted with elegance.</p>
+  </div>
+</footer>
+
+</div><!-- /mainSite -->
+
+<!-- ═══════════════════════════════════════════════
+     ADMIN OVERLAY
+     ═══════════════════════════════════════════════ -->
+<div class="admin-overlay" id="adminOverlay">
+  <button class="admin-close" onclick="closeAdmin()">✕ <span data-i18n="admin.close">Close Admin</span></button>
+
+  <!-- LOGIN -->
+  <div class="admin-login" id="adminLogin">
+    <div class="admin-login-box">
+      <h2>A<span>U</span>RA</h2>
+      <p data-i18n="admin.loginDesc">Admin — Enter password</p>
+      <div class="admin-login-error" id="adminLoginError" data-i18n="admin.loginError">Wrong password.</div>
+      <input type="email" id="adminEmail" placeholder="Email" style="margin-bottom:.5rem;">
+      <input type="password" id="adminPassword" data-i18n-placeholder="admin.loginPh" placeholder="Password" autofocus>
+      <button class="admin-btn admin-btn-gold" style="width:100%" onclick="doAdminLogin()" data-i18n="admin.loginBtn">Enter</button>
+    </div>
+  </div>
+
+  <!-- ADMIN LAYOUT -->
+  <div class="admin-layout" id="adminLayout" style="display:none;">
+    <div class="admin-sidebar">
+      <nav class="admin-sidebar-nav">
+        <a href="#" data-asection="dashboard" class="active"><span class="icon">📊</span> <span data-i18n="admin.navDash">Dashboard</span></a>
+        <a href="#" data-asection="products"><span class="icon">👗</span> <span data-i18n="admin.navProd">Products</span></a>
+        <a href="#" data-asection="add-product"><span class="icon">➕</span> <span data-i18n="admin.navAdd">Add Product</span></a>
+        <a href="#" data-asection="media"><span class="icon">🖼️</span> <span data-i18n="admin.navMedia">Hero & Logo</span></a>
+        <a href="#" data-asection="gallery"><span class="icon">🎠</span> <span data-i18n="admin.navGallery">Gallery</span></a>
+        <a href="#" data-asection="reviews"><span class="icon">⭐</span> <span data-i18n="admin.navReviews">Reviews</span></a>
+        <a href="#" data-asection="all-images"><span class="icon">📷</span> <span data-i18n="admin.navImages">All Images</span></a>
+        <a href="#" data-asection="settings"><span class="icon">⚙️</span> <span data-i18n="admin.navSettings">Settings</span></a>
+      </nav>
+    </div>
+    <div class="admin-main">
+      <!-- DASHBOARD -->
+      <div class="admin-section active" id="asec-dashboard">
+        <div class="admin-section-header"><h2 data-i18n="admin.dashTitle">Dashboard</h2></div>
+        <div class="admin-stats" id="adminStats"></div>
+        <h3 style="font-size:.78rem;letter-spacing:.15em;text-transform:uppercase;color:var(--text);margin-bottom:1rem;" data-i18n="admin.recent">Recent Products</h3>
+        <div class="admin-products-grid" id="adminRecent"></div>
+      </div>
+      <!-- PRODUCTS -->
+      <div class="admin-section" id="asec-products">
+        <div class="admin-section-header">
+          <h2 data-i18n="admin.prodTitle">All Products</h2>
+          <button class="admin-btn admin-btn-gold" onclick="showASection('add-product')" data-i18n="admin.addNew">+ Add New</button>
+        </div>
+        <div class="admin-products-grid" id="adminAllProducts"></div>
+      </div>
+      <!-- ADD/EDIT -->
+      <div class="admin-section" id="asec-add-product">
+        <div class="admin-section-header"><h2 id="adminFormTitle" data-i18n="admin.addTitle">Add New Product</h2></div>
+        <div class="admin-form-card">
+          <input type="hidden" id="adminEditId">
+          <div class="admin-form-group">
+            <label data-i18n="admin.fImage">Product Image</label>
+            <div class="admin-upload"><div class="icon">📸</div><p data-i18n="admin.fUpload">Click or drag image here</p><input type="file" accept="image/*" id="adminProductImage" onchange="adminPreview(this,'adminImgPreview')"></div>
+            <img class="admin-preview" id="adminImgPreview">
+          </div>
+          <div class="admin-form-group"><label data-i18n="admin.fName">Product Name</label><input type="text" id="adminProductName" data-i18n-placeholder="admin.fNamePh" placeholder="e.g. He Is Risen Tee"></div>
+          <div class="admin-form-group"><label data-i18n="admin.fDesc">Description</label><textarea id="adminProductDesc" data-i18n-placeholder="admin.fDescPh" placeholder="Short description"></textarea></div>
+          <div class="admin-form-group"><label data-i18n="admin.fPrice">Price (FCFA)</label><input type="text" id="adminProductPrice" data-i18n-placeholder="admin.fPricePh" placeholder="e.g. 7,000"></div>
+          <div class="admin-form-group">
+            <label data-i18n="admin.fSection">Display Section</label>
+            <select id="adminProductSection">
+              <option value="shop" data-i18n="admin.secShop">Shop</option>
+              <option value="hero" data-i18n="admin.secHero">Hero</option>
+              <option value="gallery" data-i18n="admin.secGallery">Gallery</option>
+              <option value="boutique" data-i18n="admin.secBoutique">Boutique</option>
+            </select>
+          </div>
+          <div class="admin-form-group"><label data-i18n="admin.fOrder">Sort Order</label><input type="number" id="adminProductOrder" value="0"></div>
+          <div style="display:flex;gap:1rem;margin-top:1.5rem;">
+            <button class="admin-btn admin-btn-gold" onclick="adminSaveProduct()" data-i18n="admin.fSave">Save Product</button>
+            <button class="admin-btn admin-btn-outline" onclick="adminCancelEdit()" data-i18n="admin.fCancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <!-- MEDIA -->
+      <div class="admin-section" id="asec-media">
+        <div class="admin-section-header"><h2 data-i18n="admin.mediaTitle">Hero & Logo</h2></div>
+        <div class="admin-media-grid">
+          <div class="admin-media-box"><h3 data-i18n="admin.mediaHero">Hero Background</h3><img id="adminCurrentHero" src=""><input type="file" accept="image/*" onchange="adminSaveMedia('hero',this)" style="font-size:.75rem;color:var(--text);"></div>
+          <div class="admin-media-box"><h3 data-i18n="admin.mediaLogo">Logo Image</h3><img id="adminCurrentLogo" src=""><input type="file" accept="image/*" onchange="adminSaveMedia('logo',this)" style="font-size:.75rem;color:var(--text);"></div>
+          <div class="admin-media-box"><h3 data-i18n="admin.mediaBoutique">Boutique Background</h3><img id="adminCurrentBoutique" src=""><input type="file" accept="image/*" onchange="adminSaveMedia('boutique',this)" style="font-size:.75rem;color:var(--text);"></div>
+        </div>
+      </div>
+      <!-- GALLERY -->
+      <div class="admin-section" id="asec-gallery">
+        <div class="admin-section-header">
+          <h2 data-i18n="admin.galTitle">Gallery Images</h2>
+          <button class="admin-btn admin-btn-gold" onclick="document.getElementById('adminGalInput').click()" data-i18n="admin.galAdd">+ Add Images</button>
+          <input type="file" accept="image/*" multiple id="adminGalInput" style="display:none" onchange="adminAddGallery(this)">
+        </div>
+        <div class="admin-products-grid" id="adminGalList"></div>
+      </div>
+      <!-- REVIEWS -->
+      <div class="admin-section" id="asec-reviews">
+        <div class="admin-section-header"><h2 data-i18n="admin.revTitle">Reviews</h2></div>
+        <div id="adminRevList"></div>
+      </div>
+      <!-- ALL IMAGES -->
+      <div class="admin-section" id="asec-all-images">
+        <div class="admin-section-header"><h2 data-i18n="admin.imagesTitle">All Images</h2></div>
+        <h3 style="font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;" data-i18n="admin.imagesHero">Hero / Logo / Boutique</h3>
+        <div class="admin-media-grid" id="adminMediaGrid" style="margin-bottom:2rem;"></div>
+        <h3 style="font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;" data-i18n="admin.imagesProducts">Product Images</h3>
+        <div class="admin-products-grid" id="adminAllImagesProducts" style="margin-bottom:2rem;"></div>
+        <h3 style="font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;" data-i18n="admin.imagesGallery">Gallery Images</h3>
+        <div class="admin-products-grid" id="adminAllImagesGallery"></div>
+      </div>
+      <!-- SETTINGS -->
+      <div class="admin-section" id="asec-settings">
+        <div class="admin-section-header"><h2 data-i18n="admin.settingsTitle">Settings</h2></div>
+        <div class="admin-form-card">
+          <h3 style="font-size:.8rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:1.5rem;" data-i18n="admin.settingsPass">Change Admin Password</h3>
+          <div class="admin-form-group"><label data-i18n="admin.settingsNewPass">New Password</label><input type="password" id="adminNewPass" data-i18n-placeholder="admin.settingsNewPassPh" placeholder="New password"></div>
+          <div class="admin-form-group"><label data-i18n="admin.settingsConfirm">Confirm Password</label><input type="password" id="adminConfirmPass" data-i18n-placeholder="admin.settingsConfirmPh" placeholder="Confirm password"></div>
+          <button class="admin-btn admin-btn-gold" onclick="adminChangePass()" data-i18n="admin.settingsUpdate">Update Password</button>
+          <hr style="border:none;border-top:1px solid var(--border);margin:2rem 0;">
+          <h3 style="font-size:.8rem;letter-spacing:.15em;text-transform:uppercase;color:var(--danger);margin-bottom:1rem;" data-i18n="admin.settingsDanger">Danger Zone</h3>
+          <button class="admin-btn admin-btn-danger" onclick="adminResetAll()" data-i18n="admin.settingsReset">Reset All Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   TRANSLATIONS
+   ═══════════════════════════════════════════════ */
+const TR={
+en:{
+"nav.shop":"Shop","nav.story":"Our Story","nav.lookbook":"Lookbook","nav.boutique":"Boutique","nav.reviews":"Reviews","nav.admin":"Admin","nav.shopnow":"Shop Now",
+"hero.badge":"New Collection 2025","hero.title":"Wear Your<br><em>Aura</em>","hero.desc":"Where elegance meets identity. Fashion crafted for those who radiate presence without trying.","hero.explore":"✦ Explore Collection","hero.story":"Our Story","hero.scroll":"Scroll",
+"marquee.1":"New Arrivals","marquee.2":"Exclusive Pieces","marquee.3":"Premium Fabrics","marquee.4":"AURA Collection 2025","marquee.5":"Tailored Elegance","marquee.6":"Limited Edition",
+"brand.label":"The Brand","brand.title":"Fashion Is Your<br><em>Silent Language</em>","brand.p1":"AURA is more than a boutique — it is a statement. Each piece is chosen with intention, each fabric tells a story.","brand.p2":"We believe fashion is not about following trends — it is about defining who you are.","brand.designs":"Unique Designs","brand.collections":"Collections","brand.quality":"Quality",
+"shop.label":"Our Products","shop.title":"The Collection",
+"gallery.label":"Lookbook","gallery.title":"Moving Collection",
+"feat.quality":"Premium Quality","feat.qualityDesc":"Finest materials","feat.unique":"Unique Designs","feat.uniqueDesc":"Exclusive styles","feat.delivery":"Fast Delivery","feat.deliveryDesc":"Secure shipping","feat.returns":"Easy Returns","feat.returnsDesc":"7-day returns",
+"boutique.label":"Our Space","boutique.title":"Visit the <em>AURA</em><br>Boutique","boutique.desc":"Step inside a world where every corner breathes style.","boutique.styling":"Personal Styling","boutique.stylingDesc":"Expert advice","boutique.exclusive":"Exclusive Pieces","boutique.exclusiveDesc":"In-store only","boutique.luxury":"Luxury Experience","boutique.luxuryDesc":"Private shopping","boutique.custom":"Custom Orders","boutique.customDesc":"Tailored to you","boutique.cta":"✦ Visit Us",
+"testimonials.label":"Testimonials","testimonials.title":"What People Say",
+"reviewform.title":"Share Your Experience","reviewform.name":"Your Name","reviewform.namePh":"e.g. Sophie M.","reviewform.email":"Email","reviewform.emailPh":"your@email.com","reviewform.review":"Your Review","reviewform.reviewPh":"Tell us about your experience...","reviewform.rating":"Rating","reviewform.submit":"✦ Post Review",
+"newsletter.title":"Stay in the Aura","newsletter.desc":"Subscribe for exclusive drops.","newsletter.ph":"Your email","newsletter.btn":"Subscribe",
+"footer.brand":"A fashion boutique redefining style.","footer.shopH":"Shop","footer.newArrivals":"New Arrivals","footer.collections":"Collections","footer.tshirts":"T-Shirts","footer.aboutH":"About","footer.ourStory":"Our Story","footer.boutique":"Boutique","footer.press":"Press","footer.helpH":"Help","footer.sizing":"Sizing Guide","footer.returns":"Returns","footer.contact":"Contact","footer.crafted":"Crafted with elegance.",
+"product.view":"View Details","empty.products":"No products yet.","empty.admin":"Add via Admin →",
+"admin.close":"Close Admin","admin.loginDesc":"Admin — Enter password","admin.loginError":"Wrong password.","admin.loginPh":"Password","admin.loginBtn":"Enter",
+"admin.navDash":"Dashboard","admin.navProd":"Products","admin.navAdd":"Add Product","admin.navMedia":"Hero & Logo","admin.navGallery":"Gallery","admin.navReviews":"Reviews",
+"admin.dashTitle":"Dashboard","admin.recent":"Recent Products","admin.total":"Total Products","admin.shopItems":"Shop Items","admin.galImg":"Gallery Images","admin.revCount":"Reviews",
+"admin.prodTitle":"All Products","admin.addNew":"+ Add New",
+"admin.addTitle":"Add New Product","admin.editTitle":"Edit Product","admin.fImage":"Product Image","admin.fUpload":"Click or drag image","admin.fName":"Product Name","admin.fNamePh":"e.g. He Is Risen Tee","admin.fDesc":"Description","admin.fDescPh":"Short description","admin.fPrice":"Price (FCFA)","admin.fPricePh":"e.g. 7,000","admin.fSection":"Display Section","admin.secShop":"Shop","admin.secHero":"Hero","admin.secGallery":"Gallery","admin.secBoutique":"Boutique","admin.fOrder":"Sort Order","admin.fSave":"Save Product","admin.fCancel":"Cancel",
+"admin.mediaTitle":"Hero & Logo","admin.mediaHero":"Hero Background","admin.mediaLogo":"Logo Image","admin.mediaBoutique":"Boutique Background",
+"admin.galTitle":"Gallery Images","admin.galAdd":"+ Add Images","admin.galRename":"Rename","admin.galRemove":"Remove",
+"admin.revTitle":"Reviews",
+"admin.navImages":"All Images","admin.navSettings":"Settings",
+"admin.imagesTitle":"All Images","admin.imagesHero":"Hero / Logo / Boutique","admin.imagesProducts":"Product Images","admin.imagesGallery":"Gallery Images",
+"admin.settingsTitle":"Settings","admin.settingsPass":"Change Admin Password","admin.settingsNewPass":"New Password","admin.settingsNewPassPh":"New password","admin.settingsConfirm":"Confirm Password","admin.settingsConfirmPh":"Confirm password","admin.settingsUpdate":"Update Password","admin.settingsDanger":"Danger Zone","admin.settingsReset":"Reset All Data",
+"toast.saved":"Product saved!","toast.deleted":"Product deleted","toast.imageUpdated":"Image updated!","toast.galleryAdded":"image(s) added","toast.reviewDeleted":"Review deleted","toast.passUpdated":"Password updated!","toast.passMismatch":"Passwords do not match","toast.passEmpty":"Enter a password","toast.resetDone":"All data reset",
+"confirm.delete":"Delete this product?","confirm.deleteImg":"Remove this image?","confirm.deleteReview":"Delete this review?","confirm.reset":"Delete ALL data? This cannot be undone.",
+"section.shop":"Shop","section.hero":"Hero","section.gallery":"Gallery","section.boutique":"Boutique"
+},
+fr:{
+"nav.shop":"Boutique","nav.story":"Notre Histoire","nav.lookbook":"Lookbook","nav.boutique":"Boutique","nav.reviews":"Avis","nav.admin":"Admin","nav.shopnow":"Acheter",
+"hero.badge":"Nouvelle Collection 2025","hero.title":"Portez Votre<br><em>Aura</em>","hero.desc":"Là où l'élégance rencontre l'identité. La mode pour ceux qui rayonnent sans effort.","hero.explore":"✦ Découvrir","hero.story":"Notre Histoire","hero.scroll":"Défiler",
+"marquee.1":"Nouveautés","marquee.2":"Pièces Exclusives","marquee.3":"Tissus Premium","marquee.4":"Collection AURA 2025","marquee.5":"Élégance Sur Mesure","marquee.6":"Édition Limitée",
+"brand.label":"La Marque","brand.title":"La Mode Est Votre<br><em>Langage Silencieux</em>","brand.p1":"AURA est plus qu'une boutique — c'est une déclaration. Chaque pièce est choisie avec intention.","brand.p2":"Nous croyons que la mode consiste à définir qui vous êtes.","brand.designs":"Designs Uniques","brand.collections":"Collections","brand.quality":"Qualité",
+"shop.label":"Nos Produits","shop.title":"La Collection",
+"gallery.label":"Lookbook","gallery.title":"Collection Mobile",
+"feat.quality":"Qualité Premium","feat.qualityDesc":"Meilleurs matériaux","feat.unique":"Designs Uniques","feat.uniqueDesc":"Styles exclusifs","feat.delivery":"Livraison Rapide","feat.deliveryDesc":"Expédition sécurisée","feat.returns":"Retours Faciles","feat.returnsDesc":"Retours 7 jours",
+"boutique.label":"Notre Espace","boutique.title":"Visitez la Boutique<br><em>AURA</em>","boutique.desc":"Entrez dans un monde où chaque coin respire le style.","boutique.styling":"Style Personnel","boutique.stylingDesc":"Conseils d'expert","boutique.exclusive":"Pièces Exclusives","boutique.exclusiveDesc":"En magasin uniquement","boutique.luxury":"Expérience Luxe","boutique.luxuryDesc":"Shopping privé","boutique.custom":"Commandes Sur Mesure","boutique.customDesc":"Adapté à vous","boutique.cta":"✦ Nous Visiter",
+"testimonials.label":"Témoignages","testimonials.title":"Ce Que Disent les Gens",
+"reviewform.title":"Partagez Votre Expérience","reviewform.name":"Votre Nom","reviewform.namePh":"ex. Sophie M.","reviewform.email":"Email","reviewform.emailPh":"votre@email.com","reviewform.review":"Votre Avis","reviewform.reviewPh":"Parlez-nous de votre expérience...","reviewform.rating":"Note","reviewform.submit":"✦ Publier",
+"newsletter.title":"Restez dans l'Aura","newsletter.desc":"Abonnez-vous pour des exclusivités.","newsletter.ph":"Votre email","newsletter.btn":"S'abonner",
+"footer.brand":"Boutique de mode redéfinissant le style.","footer.shopH":"Boutique","footer.newArrivals":"Nouveautés","footer.collections":"Collections","footer.tshirts":"T-Shirts","footer.aboutH":"À Propos","footer.ourStory":"Notre Histoire","footer.boutique":"Boutique","footer.press":"Presse","footer.helpH":"Aide","footer.sizing":"Guide des Tailles","footer.returns":"Retours","footer.contact":"Contact","footer.crafted":"Fabriqué avec élégance.",
+"product.view":"Voir Détails","empty.products":"Aucun produit.","empty.admin":"Ajoutez via Admin →",
+"admin.close":"Fermer Admin","admin.loginDesc":"Admin — Mot de passe","admin.loginError":"Mot de passe incorrect.","admin.loginPh":"Mot de passe","admin.loginBtn":"Entrer",
+"admin.navDash":"Tableau de bord","admin.navProd":"Produits","admin.navAdd":"Ajouter","admin.navMedia":"Hero & Logo","admin.navGallery":"Galerie","admin.navReviews":"Avis",
+"admin.dashTitle":"Tableau de bord","admin.recent":"Produits Récents","admin.total":"Total Produits","admin.shopItems":"Articles Boutique","admin.galImg":"Images Galerie","admin.revCount":"Avis",
+"admin.prodTitle":"Tous les Produits","admin.addNew":"+ Ajouter",
+"admin.addTitle":"Ajouter un Produit","admin.editTitle":"Modifier le Produit","admin.fImage":"Image du Produit","admin.fUpload":"Cliquez ou glissez","admin.fName":"Nom du Produit","admin.fNamePh":"ex. T-Shirt","admin.fDesc":"Description","admin.fDescPh":"Courte description","admin.fPrice":"Prix (FCFA)","admin.fPricePh":"ex. 7 000","admin.fSection":"Section","admin.secShop":"Boutique","admin.secHero":"Hero","admin.secGallery":"Galerie","admin.secBoutique":"Boutique","admin.fOrder":"Ordre","admin.fSave":"Enregistrer","admin.fCancel":"Annuler",
+"admin.mediaTitle":"Hero & Logo","admin.mediaHero":"Fond Hero","admin.mediaLogo":"Logo","admin.mediaBoutique":"Fond Boutique",
+"admin.galTitle":"Images Galerie","admin.galAdd":"+ Ajouter","admin.galRename":"Renommer","admin.galRemove":"Supprimer",
+"admin.revTitle":"Avis",
+"admin.navImages":"Toutes les Images","admin.navSettings":"Paramètres",
+"admin.imagesTitle":"Toutes les Images","admin.imagesHero":"Hero / Logo / Boutique","admin.imagesProducts":"Images Produits","admin.imagesGallery":"Images Galerie",
+"admin.settingsTitle":"Paramètres","admin.settingsPass":"Changer le Mot de Passe","admin.settingsNewPass":"Nouveau Mot de Passe","admin.settingsNewPassPh":"Nouveau mot de passe","admin.settingsConfirm":"Confirmer le Mot de Passe","admin.settingsConfirmPh":"Confirmer le mot de passe","admin.settingsUpdate":"Mettre à Jour","admin.settingsDanger":"Zone Dangereuse","admin.settingsReset":"Réinitialiser Toutes les Données",
+"toast.saved":"Produit enregistré !","toast.deleted":"Produit supprimé","toast.imageUpdated":"Image mise à jour !","toast.galleryAdded":"image(s) ajoutée(s)","toast.reviewDeleted":"Avis supprimé","toast.passUpdated":"Mot de passe mis à jour !","toast.passMismatch":"Les mots de passe ne correspondent pas","toast.passEmpty":"Entrez un mot de passe","toast.resetDone":"Toutes les données réinitialisées",
+"confirm.delete":"Supprimer ce produit ?","confirm.deleteImg":"Supprimer cette image ?","confirm.deleteReview":"Supprimer cet avis ?","confirm.reset":"Supprimer TOUTES les données ? Irréversible.",
+"section.shop":"Boutique","section.hero":"Hero","section.gallery":"Galerie","section.boutique":"Boutique"
+}};
+
+let currentLang=localStorage.getItem('aura_lang')||(navigator.language.startsWith('fr')?'fr':'en');
+function t(k){return TR[currentLang][k]||k;}
+function applyLang(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>{el.innerHTML=t(el.dataset.i18nHtml);});
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{el.placeholder=t(el.dataset.i18nPlaceholder);});
+  document.querySelectorAll('.lang-btn').forEach(b=>{b.classList.toggle('active',b.dataset.lang===currentLang);});
+  document.documentElement.lang=currentLang;
+}
+document.querySelectorAll('.lang-btn').forEach(b=>{b.addEventListener('click',()=>{currentLang=b.dataset.lang;localStorage.setItem('aura_lang',currentLang);applyLang();buildProducts();buildGallery();renderComments();});});
+applyLang();
+
+/* ═══════════════════════════════════════════════
+   PRELOADER + CURSOR
+   ═══════════════════════════════════════════════ */
+window.addEventListener('load',()=>{setTimeout(()=>document.getElementById('preloader').classList.add('hide'),1200);setTimeout(()=>{const hb=document.querySelector('.hero-bg');if(hb)hb.classList.add('loaded');},1400);});
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function animCursor(){rx+=(mx-rx)*.15;ry+=(my-ry)*.15;cursor.style.transform=`translate(${mx-4}px,${my-4}px)`;ring.style.transform=`translate(${rx-20}px,${ry-20}px)`;requestAnimationFrame(animCursor);})();
+document.querySelectorAll('a,button,.product-card,.gallery-item').forEach(el=>{el.addEventListener('mouseenter',()=>ring.classList.add('hover'));el.addEventListener('mouseleave',()=>ring.classList.remove('hover'));});
+
+/* ═══════════════════════════════════════════════
+   NAV SCROLL + REVEAL
+   ═══════════════════════════════════════════════ */
+window.addEventListener('scroll',()=>{document.getElementById('mainNav').classList.toggle('scrolled',window.scrollY>60);});
+const revealObs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:.1,rootMargin:'0px 0px -50px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>revealObs.observe(el));
+
+/* ═══════════════════════════════════════════════
+   FIREBASE INIT
+   ═══════════════════════════════════════════════ */
+const firebaseConfig={apiKey:"AIzaSyDs_kUTXjJV3b_gkA7izVFivsGjECnaO6k",authDomain:"aura-d704d.firebaseapp.com",projectId:"aura-d704d",storageBucket:"aura-d704d.firebasestorage.app",messagingSenderId:"760310192734",appId:"1:760310192734:web:9ef46cda5a326d5661b2cf"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore();
+const auth=firebase.auth();
+
+/* ═══════════════════════════════════════════════
+   DATA HELPERS (Firestore)
+   ═══════════════════════════════════════════════ */
+let _products=[],_gallery=[],_media={},_reviews=[];
+
+async function loadAllData(){
+  try{
+    const [prodSnap,gallerySnap,mediaSnap,revSnap]=await Promise.all([
+      db.collection('products').orderBy('order','asc').get(),
+      db.collection('gallery').get(),
+      db.collection('media').doc('main').get(),
+      db.collection('reviews').orderBy('date','desc').get()
+    ]);
+    _products=prodSnap.docs.map(d=>({id:d.id,...d.data()}));
+    _gallery=gallerySnap.docs.map(d=>({id:d.id,...d.data()}));
+    _media=mediaSnap.exists?mediaSnap.data():{};
+    _reviews=revSnap.docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){console.error('Load error:',e);}
+}
+function getProducts(){return _products;}
+function getGallery(){return _gallery;}
+function getMedia(){return _media;}
+function getReviews(){return _reviews;}
+
+async function saveProduct(product){
+  await db.collection('products').doc(product.id).set(product);
+  const idx=_products.findIndex(p=>p.id===product.id);
+  if(idx>=0)_products[idx]=product;else _products.push(product);
+}
+async function deleteProduct(id){
+  await db.collection('products').doc(id).delete();
+  _products=_products.filter(p=>p.id!==id);
+}
+async function saveGalleryItem(item){
+  await db.collection('gallery').doc(item.id).set(item);
+  const idx=_gallery.findIndex(g=>g.id===item.id);
+  if(idx>=0)_gallery[idx]=item;else _gallery.push(item);
+}
+async function deleteGalleryItem(id){
+  await db.collection('gallery').doc(id).delete();
+  _gallery=_gallery.filter(g=>g.id!==id);
+}
+async function saveMedia(data){
+  await db.collection('media').doc('main').set(data);
+  _media=data;
+}
+async function saveReview(review){
+  const ref=await db.collection('reviews').add(review);
+  review.id=ref.id;
+  _reviews.unshift(review);
+}
+async function deleteReview(id){
+  await db.collection('reviews').doc(id).delete();
+  _reviews=_reviews.filter(r=>r.id!==id);
+}
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+/* ═══════════════════════════════════════════════
+   APPLY MEDIA + HERO
+   ═══════════════════════════════════════════════ */
+function applyMedia(){const m=getMedia();if(m.hero)document.getElementById('heroImg').src=m.hero;if(m.logo)document.getElementById('logoImg').src=m.logo;if(m.boutique)document.getElementById('boutiqueImg').src=m.boutique;}
+function applyHeroProduct(){const p=getProducts().find(x=>x.section==='hero');if(p){document.getElementById('heroImg').src=p.image;document.querySelector('.hero-title').innerHTML=p.name.replace(/\s+/g,'<br>')+'<br><em>Aura</em>';if(p.desc)document.querySelector('.hero-desc').textContent=p.desc;}}
+
+/* ═══════════════════════════════════════════════
+   BUILD PRODUCTS
+   ═══════════════════════════════════════════════ */
+function buildProducts(){
+  const products=getProducts().filter(p=>p.section==='shop').sort((a,b)=>(a.order||0)-(b.order||0));
+  const grid=document.getElementById('productsGrid');
+  if(!products.length){grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;color:var(--text);"><p style="margin-bottom:1rem;">${t('empty.products')}</p><a href="#" onclick="openAdmin();return false;" style="color:var(--gold);font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;">${t('empty.admin')}</a></div>`;return;}
+  grid.innerHTML=products.map((p,i)=>`<div class="product-card reveal ${i<3?'reveal-delay-'+(i+1):''}"><div class="product-img-wrap"><img src="${p.image}" alt="${p.name}" loading="lazy"><div class="product-overlay"><button class="product-overlay-btn">${t('product.view')}</button></div></div><div class="product-info"><div class="product-name">${p.name}</div><div class="product-desc">${p.desc||''}</div><div class="product-bottom"><div class="product-price">${p.price} FCFA</div><button class="product-wishlist">♡</button></div></div></div>`).join('');
+  document.querySelectorAll('.reveal').forEach(el=>revealObs.observe(el));
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD GALLERY
+   ═══════════════════════════════════════════════ */
+function buildGallery(){const gallery=getGallery();const track=document.getElementById('galleryTrack');const items=[...gallery,...gallery];track.innerHTML=items.map(img=>`<div class="gallery-item"><img src="${img.src}" alt="${img.label}" loading="lazy"><div class="gallery-item-info"><h4>${img.label}</h4><span>${currentLang==='fr'?'Voir la Collection':'View Collection'}</span></div></div>`).join('');}
+
+/* ═══════════════════════════════════════════════
+   COMMENTS
+   ═══════════════════════════════════════════════ */
+let selectedRating=0;
+function renderComments(){const grid=document.getElementById('commentsGrid');const all=getReviews();grid.innerHTML=all.map((c,i)=>{const initials=c.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);const stars='★'.repeat(c.rating)+'☆'.repeat(5-c.rating);return`<div class="testimonial-card reveal ${i<3?'reveal-delay-'+(i+1):''}"><div class="testimonial-stars">${stars}</div><p class="testimonial-text">${c.text}</p><div class="testimonial-author"><div class="testimonial-avatar">${initials}</div><div><div class="testimonial-name">${c.name}</div><div class="testimonial-date">${c.date}</div></div></div></div>`;}).join('');document.querySelectorAll('.reveal').forEach(el=>revealObs.observe(el));}
+document.querySelectorAll('.star-btn').forEach(btn=>{btn.addEventListener('click',()=>{selectedRating=parseInt(btn.dataset.val);document.querySelectorAll('.star-btn').forEach((b,i)=>b.classList.toggle('active',i<selectedRating));});});
+async function submitComment(){const name=document.getElementById('commentName').value.trim();const text=document.getElementById('commentText').value.trim();if(!name||!text){showToast(currentLang==='fr'?'Entrez votre nom et avis.':'Please enter your name and review.');return;}if(!selectedRating){showToast(currentLang==='fr'?'Sélectionnez une note.':'Please select a rating.');return;}const now=new Date();const date=now.toLocaleString(currentLang==='fr'?'fr-FR':'en-US',{month:'long',year:'numeric'});await saveReview({name,text,rating:selectedRating,date});renderComments();document.getElementById('commentName').value='';document.getElementById('commentEmail').value='';document.getElementById('commentText').value='';selectedRating=0;document.querySelectorAll('.star-btn').forEach(b=>b.classList.remove('active'));showToast(currentLang==='fr'?'Merci pour votre avis ! ✦':'Thank you for your review! ✦');}
+
+/* ═══════════════════════════════════════════════
+   INIT — Load from Firestore then render
+   ═══════════════════════════════════════════════ */
+async function initSite(){
+  await loadAllData();
+  applyMedia();
+  applyHeroProduct();
+  buildProducts();
+  buildGallery();
+  renderComments();
+}
+initSite();
+
+/* ═══════════════════════════════════════════════
+   ADMIN PANEL
+   ═══════════════════════════════════════════════ */
+function openAdmin(){document.getElementById('adminOverlay').classList.add('show');document.body.style.overflow='hidden';if(auth.currentUser){document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminLayout').style.display='grid';adminRenderDashboard();}}
+function closeAdmin(){document.getElementById('adminOverlay').classList.remove('show');document.body.style.overflow='';auth.signOut();}
+const ADMIN_DEFAULT_EMAIL='admin@aura.com';
+const ADMIN_DEFAULT_PASS='aura2025';
+function getAdminPass(){return localStorage.getItem('aura_admin_pass')||ADMIN_DEFAULT_PASS;}
+async function doAdminLogin(){
+  const email=document.getElementById('adminEmail').value.trim()||ADMIN_DEFAULT_EMAIL;
+  const pass=document.getElementById('adminPassword').value||getAdminPass();
+  const errEl=document.getElementById('adminLoginError');
+  try{
+    await auth.signInWithEmailAndPassword(email,pass);
+    document.getElementById('adminLogin').classList.add('hidden');
+    document.getElementById('adminLayout').style.display='grid';
+    sessionStorage.setItem('aura_admin_logged','1');
+    adminRenderDashboard();
+  }catch(e){
+    errEl.textContent=e.message;
+    errEl.style.display='block';
+  }
+}
+document.getElementById('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doAdminLogin();});
+document.getElementById('adminEmail').addEventListener('keydown',e=>{if(e.key==='Enter')doAdminLogin();});
+
+document.querySelectorAll('.admin-sidebar-nav a').forEach(a=>{a.addEventListener('click',e=>{e.preventDefault();showASection(a.dataset.asection);});});
+function showASection(id){document.querySelectorAll('.admin-section').forEach(s=>s.classList.remove('active'));document.getElementById('asec-'+id).classList.add('active');document.querySelectorAll('.admin-sidebar-nav a').forEach(a=>a.classList.toggle('active',a.dataset.asection===id));if(id==='dashboard')adminRenderDashboard();if(id==='products')adminRenderProducts();if(id==='gallery')adminRenderGallery();if(id==='reviews')adminRenderReviews();if(id==='media')adminLoadMedia();if(id==='all-images')adminRenderAllImages();}
+
+function adminPreview(input,id){const p=document.getElementById(id);if(input.files&&input.files[0]){const r=new FileReader();r.onload=e=>{p.src=e.target.result;p.style.display='block';};r.readAsDataURL(input.files[0]);}}
+
+/* Dashboard */
+function adminRenderDashboard(){const products=getProducts(),gallery=getGallery(),reviews=getReviews();const shop=products.filter(p=>p.section==='shop').length;document.getElementById('adminStats').innerHTML=`<div class="admin-stat"><div class="num">${products.length}</div><div class="label">${t('admin.total')}</div></div><div class="admin-stat"><div class="num">${shop}</div><div class="label">${t('admin.shopItems')}</div></div><div class="admin-stat"><div class="num">${gallery.length}</div><div class="label">${t('admin.galImg')}</div></div><div class="admin-stat"><div class="num">${reviews.length}</div><div class="label">${t('admin.revCount')}</div></div>`;const recent=products.slice(-6).reverse();document.getElementById('adminRecent').innerHTML=recent.length?recent.map(p=>`<div class="admin-card"><img class="admin-card-img" src="${p.image}" alt="${p.name}"><div class="admin-card-body"><h3>${p.name}</h3><div class="price">${p.price} FCFA</div><div class="tag">${t('section.'+p.section)||p.section}</div></div></div>`).join(''):`<div style="text-align:center;padding:3rem;color:var(--text);"><p>${t('empty.products')}</p></div>`;}
+
+/* Products */
+function adminCardHTML(p){return`<div class="admin-card"><img class="admin-card-img" src="${p.image}" alt="${p.name}"><div class="admin-card-body"><h3>${p.name}</h3><div class="price">${p.price} FCFA</div><div class="tag">${t('section.'+p.section)||p.section}</div></div><div class="admin-card-actions"><button class="admin-btn admin-btn-outline admin-btn-sm" onclick="adminEditProduct('${p.id}')">Edit</button><button class="admin-btn admin-btn-danger admin-btn-sm" onclick="adminDeleteProduct('${p.id}')">Delete</button></div></div>`;}
+function adminRenderProducts(){const products=getProducts();document.getElementById('adminAllProducts').innerHTML=products.length?products.map(adminCardHTML).join(''):`<div style="text-align:center;padding:3rem;color:var(--text);"><p>${t('empty.products')}</p></div>`;}
+
+let adminCurrentImageSrc='';
+async function adminSaveProduct(){
+  const id=document.getElementById('adminEditId').value||Date.now().toString(36);
+  const name=document.getElementById('adminProductName').value.trim();
+  const desc=document.getElementById('adminProductDesc').value.trim();
+  const price=document.getElementById('adminProductPrice').value.trim();
+  const section=document.getElementById('adminProductSection').value;
+  const order=parseInt(document.getElementById('adminProductOrder').value)||0;
+  if(!name){showToast(currentLang==='fr'?'Entrez un nom':'Enter a name');return;}
+  if(!price){showToast(currentLang==='fr'?'Entrez un prix':'Enter a price');return;}
+  const imgFile=document.getElementById('adminProductImage').files[0];
+  async function save(imgSrc){
+    const product={id,name,desc,price,section,order,image:imgSrc||adminCurrentImageSrc};
+    await saveProduct(product);
+    showToast(t('toast.saved'));adminClearForm();showASection('products');buildProducts();
+  }
+  if(imgFile){const r=new FileReader();r.onload=async e=>await save(e.target.result);r.readAsDataURL(imgFile);}
+  else if(adminCurrentImageSrc)await save();
+  else showToast(currentLang==='fr'?'Sélectionnez une image':'Select an image');
+}
+function adminEditProduct(id){const p=getProducts().find(x=>x.id===id);if(!p)return;document.getElementById('adminEditId').value=p.id;document.getElementById('adminProductName').value=p.name;document.getElementById('adminProductDesc').value=p.desc||'';document.getElementById('adminProductPrice').value=p.price;document.getElementById('adminProductSection').value=p.section;document.getElementById('adminProductOrder').value=p.order||0;adminCurrentImageSrc=p.image;const pv=document.getElementById('adminImgPreview');pv.src=p.image;pv.style.display='block';document.getElementById('adminFormTitle').textContent=t('admin.editTitle');showASection('add-product');}
+async function adminDeleteProduct(id){if(!confirm(t('confirm.delete')))return;await deleteProduct(id);adminRenderProducts();showToast(t('toast.deleted'));buildProducts();}
+function adminCancelEdit(){adminClearForm();showASection('products');}
+function adminClearForm(){document.getElementById('adminEditId').value='';document.getElementById('adminProductName').value='';document.getElementById('adminProductDesc').value='';document.getElementById('adminProductPrice').value='';document.getElementById('adminProductSection').value='shop';document.getElementById('adminProductOrder').value='0';document.getElementById('adminProductImage').value='';document.getElementById('adminImgPreview').style.display='none';adminCurrentImageSrc='';document.getElementById('adminFormTitle').textContent=t('admin.addTitle');}
+
+/* Media */
+function adminLoadMedia(){const m=getMedia();document.getElementById('adminCurrentHero').src=m.hero||'https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=1200';document.getElementById('adminCurrentLogo').src=m.logo||'img-logo.jpeg';document.getElementById('adminCurrentBoutique').src=m.boutique||'https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?w=1200';}
+async function adminSaveMedia(type,input){if(!input.files[0])return;const r=new FileReader();r.onload=async e=>{const m=getMedia();m[type]=e.target.result;await saveMedia(m);adminLoadMedia();applyMedia();showToast(t('toast.imageUpdated'));};r.readAsDataURL(input.files[0]);}
+
+/* Gallery */
+function adminRenderGallery(){const gallery=getGallery();document.getElementById('adminGalList').innerHTML=gallery.length?gallery.map(g=>`<div class="admin-card"><img class="admin-card-img" src="${g.src}" alt="${g.label}"><div class="admin-card-body"><h3>${g.label}</h3></div><div class="admin-card-actions"><button class="admin-btn admin-btn-outline admin-btn-sm" onclick="adminEditGalLabel('${g.id}')">${t('admin.galRename')}</button><button class="admin-btn admin-btn-danger admin-btn-sm" onclick="adminRemoveGal('${g.id}')">${t('admin.galRemove')}</button></div></div>`).join(''):`<div style="text-align:center;padding:3rem;color:var(--text);"><p>${t('empty.products')}</p></div>`;}
+async function adminAddGallery(input){Array.from(input.files).forEach(file=>{const r=new FileReader();r.onload=async e=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2);await saveGalleryItem({id,src:e.target.result,label:'Collection'});adminRenderGallery();buildGallery();};r.readAsDataURL(file);});showToast(input.files.length+' '+t('toast.galleryAdded'));input.value='';}
+async function adminRemoveGal(id){if(!confirm(t('confirm.deleteImg')))return;await deleteGalleryItem(id);adminRenderGallery();buildGallery();}
+async function adminEditGalLabel(id){const item=getGallery().find(g=>g.id===id);const label=prompt(currentLang==='fr'?'Libellé:':'Label:',item.label);if(label!==null){item.label=label;await saveGalleryItem(item);adminRenderGallery();buildGallery();}}
+
+/* Reviews */
+function adminRenderReviews(){const reviews=getReviews();document.getElementById('adminRevList').innerHTML=reviews.length?reviews.map(r=>`<div style="background:var(--dark-gray);border:1px solid var(--border);padding:1.2rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;"><div><div style="color:var(--gold);font-size:.8rem;margin-bottom:.3rem;">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><div style="font-size:.85rem;margin-bottom:.2rem;">${r.text}</div><div style="font-size:.7rem;color:var(--text);">— ${r.name}, ${r.date}</div></div><button class="admin-btn admin-btn-danger admin-btn-sm" onclick="adminDeleteReview('${r.id}')">Delete</button></div>`).join(''):`<div style="text-align:center;padding:3rem;color:var(--text);"><p>${t('empty.products')}</p></div>`;}
+async function adminDeleteReview(id){if(!confirm(t('confirm.deleteReview')))return;await deleteReview(id);adminRenderReviews();showToast(t('toast.reviewDeleted'));}
+
+/* All Images */
+function adminRenderAllImages(){
+  const m=getMedia();
+  const mediaHtml=`
+    <div class="admin-media-box">
+      <h3>${t('admin.secHero')}</h3>
+      <img src="${m.hero||'https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=1200'}" alt="Hero">
+      <div style="display:flex;gap:.5rem;align-items:center;">
+        <input type="file" accept="image/*" onchange="adminSaveMedia('hero',this)" style="font-size:.72rem;color:var(--text);flex:1;">
+        ${m.hero?`<button class="admin-btn admin-btn-danger admin-btn-sm" onclick="adminRemoveMedia('hero')">✕</button>`:''}
+      </div>
+    </div>
+    <div class="admin-media-box">
+      <h3>${t('admin.secShop')} Logo</h3>
+      <img src="${m.logo||'img-logo.jpeg'}" alt="Logo">
+      <div style="display:flex;gap:.5rem;align-items:center;">
+        <input type="file" accept="image/*" onchange="adminSaveMedia('logo',this)" style="font-size:.72rem;color:var(--text);flex:1;">
+        ${m.logo?`<button class="admin-btn admin-btn-danger admin-btn-sm" onclick="adminRemoveMedia('logo')">✕</button>`:''}
+      </div>
+    </div>
+    <div class="admin-media-box">
+      <h3>${t('admin.secBoutique')}</h3>
+      <img src="${m.boutique||'https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?w=1200'}" alt="Boutique">
+      <div style="display:flex;gap:.5rem;align-items:center;">
+        <input type="file" accept="image/*" onchange="adminSaveMedia('boutique',this)" style="font-size:.72rem;color:var(--text);flex:1;">
+        ${m.boutique?`<button class="admin-btn admin-btn-danger admin-btn-sm" onclick="adminRemoveMedia('boutique')">✕</button>`:''}
+      </div>
+    </div>`;
+  document.getElementById('adminMediaGrid').innerHTML=mediaHtml;
+
+  const products=getProducts();
+  document.getElementById('adminAllImagesProducts').innerHTML=products.length?products.map(p=>`<div class="admin-card"><img class="admin-card-img" src="${p.image}" alt="${p.name}"><div class="admin-card-body"><h3>${p.name}</h3><div class="tag">${t('section.'+p.section)||p.section}</div></div><div class="admin-card-actions"><button class="admin-btn admin-btn-outline admin-btn-sm" onclick="adminEditProduct('${p.id}')">Edit</button><button class="admin-btn admin-btn-danger admin-btn-sm" onclick="adminDeleteProduct('${p.id}');adminRenderAllImages();">Delete</button></div></div>`).join(''):`<div style="text-align:center;padding:2rem;color:var(--text);"><p>${t('empty.products')}</p></div>`;
+
+  const gallery=getGallery();
+  document.getElementById('adminAllImagesGallery').innerHTML=gallery.length?gallery.map(g=>`<div class="admin-card"><img class="admin-card-img" src="${g.src}" alt="${g.label}"><div class="admin-card-body"><h3>${g.label}</h3></div><div class="admin-card-actions"><button class="admin-btn admin-btn-outline admin-btn-sm" onclick="adminEditGalLabel('${g.id}');adminRenderAllImages();">${t('admin.galRename')}</button><button class="admin-btn admin-btn-danger admin-btn-sm" onclick="adminRemoveGal('${g.id}');adminRenderAllImages();">✕</button></div></div>`).join(''):`<div style="text-align:center;padding:2rem;color:var(--text);"><p>${t('empty.products')}</p></div>`;
+}
+async function adminRemoveMedia(type){if(!confirm(t('confirm.deleteImg')))return;const m=getMedia();delete m[type];await saveMedia(m);adminRenderAllImages();applyMedia();showToast(t('toast.imageUpdated'));}
+
+/* Settings */
+async function adminChangePass(){
+  const np=document.getElementById('adminNewPass').value;
+  const cp=document.getElementById('adminConfirmPass').value;
+  if(!np){showToast(t('toast.passEmpty'));return;}
+  if(np!==cp){showToast(t('toast.passMismatch'));return;}
+  try{
+    await auth.currentUser.updatePassword(np);
+    showToast(t('toast.passUpdated'));
+    document.getElementById('adminNewPass').value='';
+    document.getElementById('adminConfirmPass').value='';
+  }catch(e){
+    showToast(e.message);
+  }
+}
+async function adminResetAll(){
+  if(!confirm(t('confirm.reset')))return;
+  const batch=db.batch();
+  const [prods,gals,revs]=await Promise.all([db.collection('products').get(),db.collection('gallery').get(),db.collection('reviews').get()]);
+  prods.docs.forEach(d=>batch.delete(d.ref));
+  gals.docs.forEach(d=>batch.delete(d.ref));
+  revs.docs.forEach(d=>batch.delete(d.ref));
+  batch.delete(db.collection('media').doc('main'));
+  await batch.commit();
+  _products=[];_gallery=[];_media={};_reviews=[];
+  showToast(t('toast.resetDone'));
+  setTimeout(()=>location.reload(),1000);
+}
+
+/* ═══════════════════════════════════════════════
+   PARALLAX
+   ═══════════════════════════════════════════════ */
+window.addEventListener('scroll',()=>{const heroImg=document.getElementById('heroImg');const s=window.scrollY;if(s<window.innerHeight)heroImg.style.transform=`scale(1.15) translateY(${s*.25}px)`;});
+</script>
+</body>
+</html>
